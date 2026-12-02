@@ -1,0 +1,2087 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<title>Folder Compare</title>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #2d333b;
+				--bg2: #38404a;
+				--fg: #eef1f5;
+				--mut: #a3acb7;
+				--bd: #4d5560;
+				--red: #ff7b7b;
+				--blu: #2f4f7d;
+				--blu2: #3d78c9;
+				--sel: #365c8f;
+				--ph: #343a42;
+				--acc: #6cb0ff;
+				--pur: #c792ea;
+				box-sizing: border-box;
+				padding-top: env(safe-area-inset-top, 0px);
+				padding-bottom: env(safe-area-inset-bottom, 0px);
+			}
+			@media (prefers-color-scheme: dark) {
+				:root:not([data-theme="light"]) {
+					color-scheme: dark;
+					--bg: #2d333b;
+					--bg2: #38404a;
+					--fg: #eef1f5;
+					--mut: #a3acb7;
+					--bd: #4d5560;
+					--red: #ff7b7b;
+					--blu: #2f4f7d;
+					--blu2: #3d78c9;
+					--sel: #365c8f;
+					--ph: #343a42;
+					--acc: #6cb0ff;
+				}
+			}
+			:root[data-theme="dark"] {
+				color-scheme: dark;
+				--bg: #2d333b;
+				--bg2: #38404a;
+				--fg: #eef1f5;
+				--mut: #a3acb7;
+				--bd: #4d5560;
+				--red: #ff7b7b;
+				--blu: #2f4f7d;
+				--blu2: #3d78c9;
+				--sel: #365c8f;
+				--ph: #343a42;
+				--acc: #6cb0ff;
+			}
+			html {
+				scroll-padding-top: env(safe-area-inset-top, 0px);
+			}
+			html,
+			body {
+				height: 100%;
+				margin: 0;
+			}
+			body {
+				display: flex;
+				flex-direction: column;
+				background: var(--bg);
+				color: var(--fg);
+				font:
+					13px system-ui,
+					sans-serif;
+			}
+			[hidden] {
+				display: none !important;
+			}
+			* {
+				user-select: none;
+				-webkit-user-select: none;
+			}
+			.c {
+				user-select: text;
+				-webkit-user-select: text;
+			}
+			button {
+				font: inherit;
+				color: inherit;
+				background: var(--bg2);
+				border: 1px solid var(--bd);
+				border-radius: 4px;
+				padding: 3px 10px;
+				cursor: pointer;
+			}
+			button:disabled {
+				opacity: 0.45;
+				cursor: default;
+			}
+			#tabs {
+				display: flex;
+				align-items: flex-end;
+				gap: 3px;
+				padding: 8px 8px 0;
+				background: #1f2328;
+				border-bottom: 1px solid var(--bd);
+				overflow-x: auto;
+				overflow-y: hidden;
+				flex: none;
+			}
+			.tab {
+				min-width: 150px;
+				max-width: 260px;
+				height: 38px;
+				box-sizing: border-box;
+				padding: 0 12px 0 16px;
+				border-radius: 12px 12px 0 0;
+				background: #272d34;
+				cursor: pointer;
+				white-space: nowrap;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 10px;
+				user-select: none;
+				color: var(--mut);
+				transition: background 0.12s;
+			}
+			.tab:hover {
+				background: #323942;
+				color: var(--fg);
+			}
+			.tab.on {
+				background: var(--bg);
+				color: #fff;
+				font-weight: 600;
+				height: 42px;
+				box-shadow:
+					inset 0 3px 0 var(--acc),
+					0 0 12px #6cb0ff33;
+				position: relative;
+				z-index: 1;
+				margin-bottom: -1px;
+			}
+			.tab.on .x {
+				opacity: 1;
+			}
+			.tabt {
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.x {
+				width: 20px;
+				height: 20px;
+				line-height: 20px;
+				text-align: center;
+				border-radius: 50%;
+				font-size: 11px;
+				opacity: 0.7;
+				flex: none;
+			}
+			.x:hover {
+				opacity: 1;
+				background: #ffffff22;
+			}
+			#main {
+				flex: 1;
+				min-height: 0;
+				position: relative;
+			}
+			.view,
+			.dt {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+			}
+			.bar {
+				display: flex;
+				gap: 6px;
+				padding: 6px;
+				border-bottom: 1px solid var(--bd);
+				align-items: center;
+			}
+			.sp {
+				flex: 1;
+			}
+			.ban {
+				padding: 6px 10px;
+				background: #5a4a12;
+				color: #ffeeb0;
+				display: flex;
+				gap: 8px;
+				align-items: center;
+			}
+			.hd {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				border-bottom: 1px solid var(--bd);
+				background: var(--bg2);
+				font-weight: 600;
+			}
+			.hd > div {
+				padding: 5px 8px;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				cursor: default;
+			}
+			.hd.dg {
+				grid-template-columns: 1fr 44px 1fr;
+			}
+			.sc {
+				flex: 1;
+				overflow: auto;
+				position: relative;
+			}
+			.spc {
+				position: relative;
+				min-width: 100%;
+			}
+			.ly {
+				position: absolute;
+				left: 0;
+				right: 0;
+				top: 0;
+			}
+			#hint {
+				position: absolute;
+				inset: 0 15px 0 0;
+				display: flex;
+				gap: 12px;
+				padding: 12px;
+				pointer-events: none;
+			}
+			.pz {
+				flex: 1;
+				background: var(--bg);
+				pointer-events: auto;
+				border: 2px dashed var(--bd);
+				border-radius: 10px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				text-align: center;
+				color: var(--mut);
+				font-size: 16px;
+				line-height: 1.6;
+				cursor: pointer;
+			}
+			.pz:hover,
+			.dragl #pl,
+			.dragr #pr {
+				border-color: var(--blu2);
+				background: var(--blu);
+			}
+			.row {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				height: var(--rh, 24px);
+				line-height: var(--rh, 24px);
+				user-select: none;
+				border-bottom: 1px solid transparent;
+				cursor: default;
+			}
+			.row.sel {
+				background: var(--sel);
+			}
+			.h {
+				display: flex;
+				min-width: 0;
+				padding: 0 6px;
+				align-items: center;
+			}
+			.h + .h {
+				border-left: 1px solid var(--bd);
+			}
+			.h.miss {
+				background: repeating-linear-gradient(
+					45deg,
+					var(--ph),
+					var(--ph) 6px,
+					transparent 6px,
+					transparent 12px
+				);
+			}
+			.ar {
+				width: 16px;
+				flex: none;
+				text-align: center;
+				font-size: 10px;
+				cursor: pointer;
+				color: var(--mut);
+			}
+			.nm {
+				flex: 1;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.mt {
+				color: var(--mut);
+				font-size: 11px;
+				white-space: nowrap;
+				margin-left: 8px;
+			}
+			.row.s-same .nm {
+				color: #98a1ac;
+			}
+			.row.s-warn .nm {
+				color: #ffc04d;
+			}
+			.row.s-diff .nm {
+				color: var(--red);
+			}
+			.row.orph .nm {
+				color: var(--pur);
+			}
+			#cm {
+				position: fixed;
+				background: var(--bg);
+				border: 1px solid var(--bd);
+				border-radius: 6px;
+				box-shadow: 0 4px 16px #0004;
+				z-index: 9;
+				padding: 4px 0;
+				min-width: 150px;
+			}
+			#cm div {
+				padding: 5px 14px;
+				cursor: pointer;
+			}
+			#cm div:hover {
+				background: var(--sel);
+			}
+			#stat {
+				color: var(--mut);
+				margin-left: 8px;
+			}
+			.msg {
+				padding: 30px;
+				color: var(--mut);
+				text-align: center;
+			}
+			.r {
+				display: grid;
+				grid-template-columns: 1fr 44px 1fr;
+				height: 20px;
+				font:
+					12px ui-monospace,
+					Menlo,
+					Consolas,
+					monospace;
+				line-height: 20px;
+			}
+			.sd {
+				display: flex;
+				min-width: 0;
+				overflow: hidden;
+			}
+			.ln {
+				width: 40px;
+				flex: none;
+				text-align: right;
+				padding-right: 6px;
+				color: var(--mut);
+				user-select: none;
+				font-size: 11px;
+			}
+			.cw {
+				flex: 1;
+				min-width: 0;
+				overflow: hidden;
+			}
+			.c {
+				white-space: pre;
+				outline: none;
+				padding-left: 4px;
+				box-sizing: border-box;
+				width: max-content;
+				min-width: max(100%, var(--cw, 0px));
+			}
+			.hb {
+				display: grid;
+				grid-template-columns: 1fr 44px 1fr;
+				flex: none;
+				border-top: 1px solid var(--bd);
+				background: var(--bg2);
+			}
+			.hs {
+				overflow-x: auto;
+				overflow-y: hidden;
+				min-height: 16px;
+				margin-left: 46px;
+				min-width: 0;
+			}
+			.hsi {
+				height: 1px;
+			}
+			.c.ph {
+				background: var(--ph);
+			}
+			.r.df .sd {
+				background: var(--blu);
+			}
+			.r.df .ph {
+				background: var(--ph);
+			}
+			.c b {
+				background: var(--blu2);
+				font-weight: inherit;
+				border-radius: 2px;
+			}
+			.g {
+				display: flex;
+				justify-content: center;
+				gap: 1px;
+				align-items: center;
+			}
+			.g button {
+				padding: 0 3px;
+				line-height: 15px;
+				font-size: 11px;
+			}
+			#fh > div {
+				display: flex;
+				gap: 8px;
+				align-items: center;
+			}
+			.pn {
+				flex: 1;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			#cm .dis {
+				opacity: 0.4;
+				pointer-events: none;
+			}
+			button.on {
+				background: var(--blu2);
+				border-color: var(--blu2);
+			}
+			#dlg {
+				position: fixed;
+				inset: 0;
+				background: #0008;
+				z-index: 20;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			#dlg .box {
+				background: var(--bg);
+				border: 1px solid var(--bd);
+				border-radius: 8px;
+				padding: 16px;
+				width: min(520px, 92vw);
+				display: flex;
+				flex-direction: column;
+				gap: 10px;
+			}
+			#dlg p {
+				margin: 0;
+				color: var(--mut);
+				line-height: 1.5;
+			}
+			#dta {
+				background: var(--bg2);
+				color: var(--fg);
+				border: 1px solid var(--bd);
+				border-radius: 4px;
+				padding: 6px;
+				font:
+					12px ui-monospace,
+					monospace;
+				resize: vertical;
+				user-select: text;
+				-webkit-user-select: text;
+			}
+			.acts {
+				display: flex;
+				gap: 8px;
+				justify-content: flex-end;
+			}
+			.hd.dg > .hl,
+			.hd.dg > .hr {
+				display: flex;
+				gap: 8px;
+				align-items: center;
+				min-width: 0;
+			}
+			.hd.dg button {
+				flex: none;
+				padding: 1px 8px;
+				font-weight: 400;
+			}
+			.em {
+				font-size: 96px;
+				line-height: 1.1;
+				display: inline-block;
+				margin-bottom: 8px;
+			}
+			.dragging #hint[hidden] {
+				display: flex !important;
+			}
+			.dragging .pz {
+				visibility: visible !important;
+			}
+			.ext {
+				color: #98a1ac;
+			}
+			.row.s-diff .ext,
+			.row.s-warn .ext,
+			.row.s-same .ext,
+			.row.orph .ext {
+				color: inherit;
+				opacity: 0.65;
+			}
+			/* ---------- responsive / touch ---------- */
+			body {
+				touch-action: manipulation;
+			}
+			@media (max-width: 700px) {
+				body {
+					height: 100dvh;
+				}
+				.bar {
+					overflow-x: auto;
+					white-space: nowrap;
+					-webkit-overflow-scrolling: touch;
+				}
+				.bar > * {
+					flex: none;
+				}
+				.bar .sp {
+					flex: 1 0 8px;
+				}
+				.tab {
+					min-width: 110px;
+					max-width: 200px;
+				}
+				#fh > div {
+					flex-wrap: wrap;
+					gap: 4px 6px;
+					padding: 4px 6px;
+				}
+				#fh .pn {
+					flex: 1 0 100%;
+				}
+				.hd button {
+					padding: 2px 8px;
+					font-weight: 400;
+				}
+				.mt {
+					display: none;
+				}
+				#hint {
+					gap: 8px;
+					padding: 8px;
+				}
+				.pz {
+					font-size: 13px;
+				}
+				.em {
+					font-size: 56px;
+				}
+				#dta {
+					font-size: 16px;
+				}
+				.ban {
+					flex-wrap: wrap;
+				}
+				.dt {
+					overflow-x: auto;
+					overflow-y: hidden;
+				}
+				.dt > .hd.dg,
+				.dt > .sc,
+				.dt > .hb {
+					min-width: 880px;
+				}
+				.dt > .bar,
+				.dt > .ban,
+				.dt > .msg {
+					position: sticky;
+					left: 0;
+					width: 100%;
+					box-sizing: border-box;
+					z-index: 2;
+				}
+				.dt > .bar {
+					background: var(--bg);
+				}
+			}
+			@media (pointer: coarse) {
+				button {
+					min-height: 34px;
+					padding: 4px 12px;
+				}
+				.tab {
+					height: 40px;
+				}
+				.tab.on {
+					height: 44px;
+				}
+				.x {
+					width: 28px;
+					height: 28px;
+					line-height: 28px;
+				}
+				.ar {
+					width: 28px;
+					font-size: 13px;
+				}
+				#cm div {
+					padding: 10px 18px;
+				}
+				.g button {
+					min-width: 20px;
+					min-height: 0;
+					padding: 0 3px;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="tabs"></div>
+		<div id="main">
+			<div id="fv" class="view">
+				<div class="bar">
+					<button data-f="cp">Compare All</button><button data-f="ea">Expand All</button
+					><button data-f="ca">Collapse All</button><button data-f="sw">Swap</button
+					><button data-f="rf">Refresh</button><button data-f="cl">Clear</button
+					><button data-f="do" id="dob">Differences Only</button><span id="stat"></span
+					><span class="sp"></span><button data-f="cfg">Configure…</button>
+				</div>
+				<div id="fban" class="ban" hidden>
+					Changes were detected in the folders.<button data-f="rf">Refresh</button
+					><button data-f="dm">Dismiss</button>
+				</div>
+				<div class="hd" id="fh">
+					<div>
+						<span id="hl" class="pn"></span><button id="bl">Browse…</button>
+					</div>
+					<div>
+						<span id="hr" class="pn"></span><button id="br">Browse…</button>
+					</div>
+				</div>
+				<div style="flex: 1; position: relative; min-height: 0; display: flex">
+					<div id="fsc" class="sc">
+						<div id="fsp" class="spc"><div id="fly" class="ly"></div></div>
+					</div>
+					<div id="hint">
+						<div id="pl" class="pz"><span class="em">📂</span><br />Drop left folder here</div>
+						<div id="pr" class="pz"><span class="em">📂</span><br />Drop right folder here</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="cm" hidden></div>
+		<div id="dlg" hidden>
+			<div class="box">
+				<b>Exclude files and folders by name</b>
+				<p>
+					One pattern per line, with * and ? wildcards. A pattern without a slash matches file or folder names
+					anywhere (for example node_modules or *.log). A pattern with a slash matches the path from the
+					folder root (for example build/*.tmp). Lines starting with # are ignored.
+				</p>
+				<textarea id="dta" rows="8" spellcheck="false" placeholder=".git&#10;node_modules&#10;*.log"></textarea>
+				<div class="acts"><button id="dcn">Cancel</button><button id="dsv" class="on">Save</button></div>
+			</div>
+		</div>
+		<script>
+			addEventListener("error", (e) => {
+				const m = "Script error: " + (e.message || "unknown") + (e.lineno ? " (line " + e.lineno + ")" : "");
+				const s = document.getElementById("stat");
+				if (s) {
+					s.textContent = m;
+					s.style.color = "#ff7b7b";
+				}
+				console.error(e.error || e.message);
+			});
+			addEventListener("unhandledrejection", (e) => {
+				const s = document.getElementById("stat");
+				if (s) {
+					s.textContent = "Error: " + ((e.reason && e.reason.message) || e.reason);
+					s.style.color = "#ff7b7b";
+				}
+			});
+		</script>
+		<script>
+			const $ = (s, r = document) => r.querySelector(s),
+				el = (t, c) => {
+					const e = document.createElement(t);
+					if (c) e.className = c;
+					return e;
+				};
+			const esc = (s) =>
+				s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+			let RH = 24;
+			const DH = 20,
+				LR = ["l", "r"];
+			const S = {
+				chars: true,
+				l: null,
+				r: null,
+				ml: null,
+				mr: null,
+				nodes: new Map(),
+				top: [],
+				exp: new Set(),
+				sel: new Set(),
+				hid: new Set(),
+				cmp: new Map(),
+				flat: [],
+				sig: "",
+				anchor: -1,
+			};
+			const T = [];
+			let act = "F",
+				uid = 0;
+			const TOUCH = () => matchMedia("(pointer:coarse)").matches;
+			function setRH() {
+				const r = matchMedia("(max-width:700px), (pointer:coarse)").matches ? 34 : 24;
+				if (r !== RH) {
+					RH = r;
+					document.documentElement.style.setProperty("--rh", r + "px");
+				}
+			}
+			async function copyText(x) {
+				try {
+					await navigator.clipboard.writeText(x);
+				} catch {
+					const t = el("textarea");
+					t.value = x;
+					t.style.cssText = "position:fixed;opacity:0;user-select:text;-webkit-user-select:text";
+					document.body.appendChild(t);
+					t.select();
+					try {
+						document.execCommand("copy");
+					} catch {}
+					t.remove();
+				}
+			}
+			const busy = (m, e) => {
+				$("#stat").textContent = m;
+				$("#stat").style.color = e ? "var(--red)" : "";
+			};
+			const fmtS = (n) =>
+				n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+			/* ---------- scanning & tree ---------- */
+			async function scan(root, q) {
+				const m = new Map();
+				async function go(dir, pre) {
+					const fs = [];
+					for await (const [nm, h] of dir.entries()) {
+						const p = pre + nm;
+						if (h.kind === "directory") {
+							m.set(p, { kind: "dir", h });
+							fs.push(go(h, p + "/"));
+						} else {
+							const e = { kind: "file", h };
+							m.set(p, e);
+							q.push(e);
+						}
+					}
+					await Promise.all(fs);
+				}
+				await go(root, "");
+				return m;
+			}
+			function sigOf(a, b) {
+				let s = 0;
+				const f = (m, t) => {
+					for (const [p, e] of m) {
+						const x = t + p + e.kind;
+						let h = 0;
+						for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) | 0;
+						s = (s + h) | 0;
+					}
+				};
+				f(a, "L");
+				f(b, "R");
+				return s + ":" + a.size + ":" + b.size;
+			}
+			function buildTree() {
+				const nodes = new Map(),
+					rt = { l: S.l && S.l.h, r: S.r && S.r.h };
+				const ex = new Map();
+				for (const p of new Set([...S.ml.keys(), ...S.mr.keys()])) {
+					if (isEx(p, ex)) continue;
+					const i = p.lastIndexOf("/"),
+						nm = p.slice(i + 1);
+					nodes.set(p, {
+						path: p,
+						name: nm,
+						lc: nm.toLowerCase(),
+						pp: i < 0 ? "" : p.slice(0, i),
+						l: S.ml.get(p) || null,
+						r: S.mr.get(p) || null,
+						ch: [],
+						rt,
+					});
+				}
+				const top = [];
+				for (const n of nodes.values()) {
+					n.kind = (n.l || n.r).kind;
+					n.conflict = !!(n.l && n.r && n.l.kind !== n.r.kind);
+					n.parent = nodes.get(n.pp) || null;
+					(n.parent ? n.parent.ch : top).push(n);
+				}
+				const cf = (a, b) =>
+					a.kind !== b.kind ? (a.kind === "dir" ? -1 : 1) : a.lc < b.lc ? -1 : a.lc > b.lc ? 1 : 0;
+				top.sort(cf);
+				for (const n of nodes.values()) if (n.ch.length > 1) n.ch.sort(cf);
+				S.nodes = nodes;
+				S.top = top;
+				calc();
+			}
+			function calc() {
+				const f = (n) => {
+					let st = !n.l || !n.r || n.conflict ? "diff" : "";
+					if (n.kind === "file" && !st) {
+						const c = S.cmp.get(n.path);
+						st =
+							c === "same"
+								? "same"
+								: c === "diff"
+									? "diff"
+									: n.l.size != null &&
+										  n.r.size != null &&
+										  (n.l.size !== n.r.size || n.l.mtime !== n.r.mtime)
+										? "warn"
+										: "";
+					}
+					if (n.kind !== "file") {
+						let d = 0,
+							w = 0,
+							s = 0;
+						for (const c of n.ch) {
+							f(c);
+							if (c.st === "diff") d++;
+							else if (c.st === "warn") w++;
+							else if (c.st === "same") s++;
+						}
+						if (!st) st = d ? "diff" : w ? "warn" : n.ch.length && s === n.ch.length ? "same" : "";
+					} else for (const c of n.ch) f(c);
+					n.st = st;
+					return (n.bad = st === "diff" || st === "warn");
+				};
+				S.top.forEach(f);
+			}
+			async function fillMeta(q, gen) {
+				let i = 0,
+					n = 0,
+					t0 = 0;
+				const w = async () => {
+					while (i < q.length && gen === S.gen) {
+						const e = q[i++];
+						try {
+							const f = await e.h.getFile();
+							e.size = f.size;
+							e.mtime = f.lastModified;
+						} catch {
+							e.size = e.mtime = -1;
+						}
+						n++;
+						const t = performance.now();
+						if (t - t0 > 500) {
+							t0 = t;
+							busy(`Reading file info… ${n}/${q.length}`);
+							calc();
+							reflow();
+						}
+					}
+				};
+				await Promise.all(Array.from({ length: 32 }, w));
+			}
+			async function load(force) {
+				if (force) S.ml = S.mr = null;
+				const gen = (S.gen = (S.gen || 0) + 1),
+					q = [];
+				busy("Reading folders…");
+				try {
+					await Promise.all(
+						LR.map(async (s) => {
+							if (S[s] && !S["m" + s]) S["m" + s] = await scan(S[s].h, q);
+						}),
+					);
+				} catch (e) {
+					busy("Error: " + e.message, 1);
+					return;
+				}
+				if (S.l || S.r) {
+					S.ml = S.ml || new Map();
+					S.mr = S.mr || new Map();
+					buildTree();
+					S.sig = sigOf(S.ml, S.mr);
+				}
+				$("#fban").hidden = true;
+				reflow();
+				if (q.length) await fillMeta(q, gen);
+				if (gen === S.gen) {
+					calc();
+					busy("");
+					reflow();
+				}
+			}
+			function flatten() {
+				const o = [];
+				const w = (l, d) => {
+					for (const n of l) {
+						if (S.hid.has(n.path) || (S.diffOnly && !n.bad)) continue;
+						n.d = d;
+						o.push(n);
+						if (n.kind === "dir" && S.exp.has(n.path)) w(n.ch, d + 1);
+					}
+				};
+				w(S.top, 0);
+				S.flat = o;
+			}
+			const reflow = () => {
+				if (S.l || S.r) flatten();
+				else S.flat = [];
+				renderF();
+			};
+			/* ---------- folders view (virtual list) ---------- */
+			function renderF() {
+				$("#hl").textContent = "Left: " + (S.l ? S.l.name : "(none)");
+				$("#hr").textContent = "Right: " + (S.r ? S.r.name : "(none)");
+				const ok = S.l || S.r;
+				$("#hint").hidden = !!(S.l && S.r);
+				for (const s of LR) $("#p" + s).style.visibility = S[s] ? "hidden" : "visible";
+				for (const s of LR)
+					$("#p" + s).innerHTML =
+						'<span class="em">📂</span><br>' +
+						(TOUCH() ? "Tap to choose " : "Drop ") +
+						(s === "l" ? "left" : "right") +
+						(TOUCH() ? " folder" : " folder here");
+				$("#fsp").style.height = S.flat.length * RH + "px";
+				paintF();
+				syncUI();
+			}
+			/* enable/disable the Folders toolbar buttons according to state */
+			function syncUI() {
+				const any = !!(S.l || S.r),
+					both = !!(S.l && S.r),
+					B = (f) => $(".bar [data-f=" + f + "]", fv),
+					set = (f, on) => {
+						const b = B(f);
+						if (b) b.disabled = !on;
+					};
+				set("cp", both && S.top.length > 0 && !S.run);
+				set("sw", any);
+				set("rf", any && !S.run);
+				set("cl", any && !S.run);
+				set("do", any || !!S.diffOnly);
+				let dirs = false;
+				if (any)
+					for (const n of S.nodes.values())
+						if (n.kind === "dir" && !S.exp.has(n.path)) {
+							dirs = true;
+							break;
+						}
+				set("ea", dirs);
+				set("ca", S.exp.size > 0);
+			}
+			function nmH(n) {
+				if (n.kind === "dir") return esc(n.name);
+				const i = n.name.lastIndexOf(".");
+				return i > 0
+					? esc(n.name.slice(0, i)) + '<span class="ext">' + esc(n.name.slice(i)) + "</span>"
+					: esc(n.name);
+			}
+			function half(n, e) {
+				if (!e) return '<div class="h miss"></div>';
+				return `<div class="h"><span style="width:${n.d * 14}px;flex:none"></span><span class="ar" data-a="1">${n.kind === "dir" ? (S.exp.has(n.path) ? "▼" : "▶") : ""}</span><span class="nm">${n.kind === "dir" ? "📁 " : ""}${nmH(n)}</span><span class="mt">${e.kind === "file" ? (e.size == null ? "…" : e.size < 0 ? "unreadable" : fmtS(e.size) + " · " + new Date(e.mtime).toLocaleString()) : ""}</span></div>`;
+			}
+			function paintF() {
+				const sc = $("#fsc"),
+					st = Math.max(0, Math.floor(sc.scrollTop / RH) - 4),
+					en = Math.min(S.flat.length, Math.ceil((sc.scrollTop + sc.clientHeight) / RH) + 4);
+				let h = "";
+				for (let i = st; i < en; i++) {
+					const n = S.flat[i];
+					h += `<div class="row${S.sel.has(n.path) ? " sel" : ""}${n.bad ? " bad" : ""}${n.st ? " s-" + n.st : ""}${!n.l || !n.r ? " orph" : ""}" data-i="${i}">${half(n, n.l)}${half(n, n.r)}</div>`;
+				}
+				const l = $("#fly");
+				l.style.transform = `translateY(${st * RH}px)`;
+				l.innerHTML = h;
+			}
+			$("#fsc").addEventListener("scroll", paintF);
+			addEventListener("resize", () => {
+				setRH();
+				reflow();
+				const t = T.find((x) => x.id === act);
+				t && paintD(t, 1);
+			});
+			const tog = (n) => {
+				if (n.kind !== "dir") return;
+				S.exp.has(n.path) ? S.exp.delete(n.path) : S.exp.add(n.path);
+				reflow();
+			};
+			$("#fly").addEventListener("selectstart", (e) => e.preventDefault());
+			let dragMoved = false;
+			$("#fly").addEventListener("mousedown", (e) => {
+				dragMoved = false;
+				if (e.button !== 0 || e.shiftKey || e.target.dataset.a) return;
+				const r = e.target.closest(".row");
+				if (!r) return;
+				const start = +r.dataset.i,
+					base = e.ctrlKey || e.metaKey ? new Set(S.sel) : null,
+					sc = $("#fsc");
+				let y = e.clientY,
+					moved = false;
+				const upd = () => {
+					const t = $("#fsp").getBoundingClientRect().top,
+						c = Math.max(0, Math.min(S.flat.length - 1, Math.floor((y - t) / RH)));
+					if (!moved && c === start) return;
+					if (!moved) {
+						moved = dragMoved = true;
+						S.anchor = start;
+					}
+					const [a, b] = [start, c].sort((x, z) => x - z);
+					S.sel.clear();
+					if (base) base.forEach((p) => S.sel.add(p));
+					for (let k = a; k <= b; k++) S.sel.add(S.flat[k].path);
+					paintF();
+				};
+				const mv = (ev) => {
+						if (!ev.buttons) {
+							up();
+							return;
+						}
+						y = ev.clientY;
+						upd();
+					},
+					up = () => {
+						removeEventListener("mousemove", mv);
+						removeEventListener("mouseup", up);
+						clearInterval(tm);
+					};
+				const tm = setInterval(() => {
+					const b = sc.getBoundingClientRect();
+					if (y < b.top + 24) sc.scrollTop -= 18;
+					else if (y > b.bottom - 24) sc.scrollTop += 18;
+					else return;
+					upd();
+				}, 40);
+				addEventListener("mousemove", mv);
+				addEventListener("mouseup", up);
+			});
+			$("#fly").onclick = (e) => {
+				if (dragMoved) {
+					dragMoved = false;
+					return;
+				}
+				const r = e.target.closest(".row");
+				if (!r) return;
+				const i = +r.dataset.i,
+					n = S.flat[i];
+				if (e.target.dataset.a) {
+					if (e.detail < 2) tog(n);
+					return;
+				}
+				if (TOUCH() && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+					S.sel.clear();
+					S.sel.add(n.path);
+					S.anchor = i;
+					paintF();
+					n.kind === "dir" ? tog(n) : n.conflict || openDiff(n);
+					return;
+				}
+				if (e.detail === 2 && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+					n.kind === "dir" ? tog(n) : n.conflict || openDiff(n);
+					return;
+				}
+				if (e.shiftKey && S.anchor >= 0) {
+					const [a, b] = [S.anchor, i].sort((x, y) => x - y);
+					S.sel.clear();
+					for (let k = a; k <= b; k++) S.sel.add(S.flat[k].path);
+				} else if (e.ctrlKey || e.metaKey) {
+					S.sel.has(n.path) ? S.sel.delete(n.path) : S.sel.add(n.path);
+					S.anchor = i;
+				} else {
+					S.sel.clear();
+					S.sel.add(n.path);
+					S.anchor = i;
+				}
+				paintF();
+			};
+
+			const cm = $("#cm");
+			for (const m of [
+				"Compare",
+				"Copy path",
+				"Expand",
+				"Collapse",
+				"Remove from view",
+				"Copy to left",
+				"Copy to right",
+				"Delete",
+			]) {
+				const d = el("div");
+				d.textContent = m;
+				d.dataset.k = m;
+				cm.appendChild(d);
+			}
+			$("#fly").oncontextmenu = (e) => {
+				const r = e.target.closest(".row");
+				if (!r) return;
+				e.preventDefault();
+				const i = +r.dataset.i,
+					n = S.flat[i];
+				if (!S.sel.has(n.path)) {
+					S.sel.clear();
+					S.sel.add(n.path);
+					S.anchor = i;
+					paintF();
+				}
+				const sd = r.children[0].contains(e.target) ? "l" : "r";
+				S.ctx = sd;
+				const K = (k) => cm.querySelector(`[data-k="${k}"]`);
+				K("Copy path").classList.toggle("dis", !S.flat.some((n) => S.sel.has(n.path) && n[sd]));
+				K("Copy to left").classList.toggle("dis", sd === "l" || !S.l || !!S.l.ro);
+				K("Copy to right").classList.toggle("dis", sd === "r" || !S.r || !!S.r.ro);
+				K("Delete").classList.toggle("dis", !S[sd] || !!S[sd].ro);
+				K("Delete").textContent = "Delete " + (sd === "l" ? "left" : "right");
+				cm.style.left = Math.min(e.clientX, innerWidth - 170) + "px";
+				cm.style.top = e.clientY + "px";
+				cm.hidden = false;
+				cm.style.top = Math.max(4, Math.min(e.clientY, innerHeight - cm.offsetHeight - 8)) + "px";
+			};
+			cm.onclick = (e) => {
+				const a = e.target.dataset.k;
+				cm.hidden = true;
+				if (a && !e.target.classList.contains("dis")) act_(a);
+			};
+			addEventListener("mousedown", (e) => {
+				if (!cm.contains(e.target)) cm.hidden = true;
+			});
+			addEventListener("keydown", (e) => {
+				if (e.key === "Escape") cm.hidden = true;
+			});
+			async function same(n) {
+				if (n.l.size !== n.r.size) return false;
+				const a = await n.l.h.getFile(),
+					b = await n.r.h.getFile();
+				if (a.size !== b.size) return false;
+				const C = 1 << 20;
+				for (let o = 0; o < a.size; o += C) {
+					const [x, y] = await Promise.all([
+						a.slice(o, o + C).arrayBuffer(),
+						b.slice(o, o + C).arrayBuffer(),
+					]);
+					const u = new Uint8Array(x),
+						v = new Uint8Array(y);
+					for (let i = 0; i < u.length; i++) if (u[i] !== v[i]) return false;
+				}
+				return true;
+			}
+			async function compareAll(ns) {
+				S.run = 1;
+				syncUI();
+				try {
+					await compareAll0(ns);
+				} finally {
+					S.run = 0;
+					syncUI();
+				}
+			}
+			async function compareAll0(ns) {
+				const fs = [];
+				const g = (n) => {
+					if (n.kind === "file") {
+						if (n.l && n.r && !n.conflict) fs.push(n);
+					} else n.ch.forEach(g);
+				};
+				ns.forEach(g);
+				for (let i = 0; i < fs.length; i++) {
+					busy(`Comparing ${i + 1}/${fs.length}…`);
+					S.cmp.set(fs[i].path, (await same(fs[i])) ? "same" : "diff");
+					if (i % 20 === 19) {
+						calc();
+						paintF();
+					}
+				}
+				calc();
+				reflow();
+			}
+			async function ensureDir(p, s, rt) {
+				if (!p) return rt[s];
+				if (p[s] && p[s].kind === "dir") return p[s].h;
+				return (await ensureDir(p.parent, s, rt)).getDirectoryHandle(p.name, { create: true });
+			}
+			async function wf(dir, name, file) {
+				const fh = await dir.getFileHandle(name, { create: true });
+				const w = await fh.createWritable();
+				await w.write(file);
+				await w.close();
+			}
+			async function copyDir(s, d) {
+				for await (const [nm, h] of s.entries()) {
+					if (h.kind === "file") await wf(d, nm, await h.getFile());
+					else await copyDir(h, await d.getDirectoryHandle(nm, { create: true }));
+				}
+			}
+			async function copyNode(n, from, to) {
+				const src = n[from];
+				if (!src) return;
+				const pd = await ensureDir(n.parent, to, n.rt);
+				if (src.kind === "file") await wf(pd, n.name, await src.h.getFile());
+				else await copyDir(src.h, await pd.getDirectoryHandle(n.name, { create: true }));
+			}
+			async function act_(a) {
+				let ns = S.flat.filter((n) => S.sel.has(n.path));
+				if (!ns.length) return;
+				const tops = ns.filter((n) => {
+					for (let p = n.parent; p; p = p.parent) if (S.sel.has(p.path)) return false;
+					return true;
+				});
+				try {
+					if (a === "Compare") {
+						await compareAll(tops);
+					} else if (a === "Expand" || a === "Collapse") {
+						const ex = a === "Expand",
+							w = (n) => {
+								if (n.kind === "dir") {
+									ex ? S.exp.add(n.path) : S.exp.delete(n.path);
+									n.ch.forEach(w);
+								}
+							};
+						ns.forEach(w);
+						reflow();
+					} else if (a === "Remove from view") {
+						ns.forEach((n) => S.hid.add(n.path));
+						S.sel.clear();
+						reflow();
+					} else if (a === "Copy path") {
+						const p = ns.filter((n) => n[S.ctx]).map((n) => S[S.ctx].name + "/" + n.path);
+						if (!p.length) return;
+						await copyText(p.join("\n"));
+						busy("Path copied");
+						setTimeout(() => busy(""), 1500);
+						return;
+					} else if (a.startsWith("Copy")) {
+						const to = a.endsWith("left") ? "l" : "r",
+							from = to === "l" ? "r" : "l";
+						for (let i = 0; i < tops.length; i++) {
+							busy(`Copying ${i + 1}/${tops.length}…`);
+							await copyNode(tops[i], from, to);
+						}
+						S.cmp.clear();
+						await load(true);
+					} else if (a === "Delete") {
+						if (
+							!confirm(
+								`Delete the selected item(s) from the ${S.ctx === "l" ? "LEFT" : "RIGHT"} folder? This cannot be undone.`,
+							)
+						)
+							return;
+						for (const n of tops)
+							for (const s of [S.ctx])
+								if (n[s])
+									await (await ensureDir(n.parent, s, n.rt)).removeEntry(n.name, { recursive: true });
+						S.sel.clear();
+						S.cmp.clear();
+						await load(true);
+					}
+					busy("");
+				} catch (e) {
+					busy("Error: " + e.message, 1);
+				}
+			}
+			/* toolbar, drop, pick */
+			const mk = (h) => ({ h, name: h.name, ro: !!h.ro });
+			function setRoot(s, h) {
+				S[s] = mk(h);
+				S["m" + s] = null;
+				S.exp.clear();
+				S.sel.clear();
+				S.hid.clear();
+				S.cmp.clear();
+				load();
+			}
+			const fv = $("#fv"),
+				side = (e) => {
+					const r = fv.getBoundingClientRect();
+					return e.clientX < r.left + r.width / 2 ? "l" : "r";
+				};
+			fv.ondragover = (e) => {
+				e.preventDefault();
+				fv.classList.add("dragging");
+				fv.classList.toggle("dragl", side(e) === "l");
+				fv.classList.toggle("dragr", side(e) === "r");
+			};
+			fv.ondragleave = (e) => {
+				if (!fv.contains(e.relatedTarget)) fv.classList.remove("dragging", "dragl", "dragr");
+			};
+			fv.ondrop = async (e) => {
+				e.preventDefault();
+				fv.classList.remove("dragging", "dragl", "dragr");
+				const sd = side(e);
+				const its = [...e.dataTransfer.items].filter((i) => i.kind === "file");
+				if (!its[0] || !its[0].getAsFileSystemHandle) {
+					busy("This browser lacks the File System Access API. Use Chrome or Edge.", 1);
+					return;
+				}
+				const hs = (await Promise.all(its.map((i) => i.getAsFileSystemHandle()))).filter(
+					(h) => h && h.kind === "directory",
+				);
+				if (!hs.length) {
+					busy("Please drop folders.", 1);
+					return;
+				}
+				for (const h of hs)
+					try {
+						await h.requestPermission({ mode: "readwrite" });
+					} catch {}
+				if (hs.length > 1) {
+					S.l = mk(hs[0]);
+					S.r = mk(hs[1]);
+					S.ml = S.mr = null;
+					S.exp.clear();
+					S.sel.clear();
+					S.hid.clear();
+					S.cmp.clear();
+					load();
+				} else setRoot(sd, hs[0]);
+			};
+			for (const s of LR)
+				$("#b" + s).onclick = $("#p" + s).onclick = async () => {
+					if (!window.showDirectoryPicker)
+						return busy("Directory picker not supported here; drag and drop instead.", 1);
+					try {
+						setRoot(s, await showDirectoryPicker({ mode: "readwrite" }));
+					} catch (er) {
+						if (er.name !== "AbortError") busy("Cannot open folder: " + er.name + ": " + er.message, 1);
+					}
+				};
+			fv.addEventListener("click", async (e) => {
+				const f = e.target.dataset.f;
+				if (!f) return;
+				if (f === "cp") {
+					if (!S.top.length) return;
+					try {
+						await compareAll(S.top);
+					} catch (er) {
+						busy("Error: " + er.message, 1);
+						return;
+					}
+					busy("");
+				} else if (f === "ea") {
+					for (const n of S.nodes.values()) if (n.kind === "dir") S.exp.add(n.path);
+					reflow();
+				} else if (f === "ca") {
+					S.exp.clear();
+					reflow();
+				} else if (f === "sw") swapAll();
+				else if (f === "rf") {
+					S.cmp.clear();
+					await load(true);
+				} else if (f === "cl") {
+					S.l = S.r = null;
+					S.ml = S.mr = null;
+					S.gen = (S.gen || 0) + 1;
+					busy("");
+					S.nodes = new Map();
+					S.top = [];
+					S.exp.clear();
+					S.sel.clear();
+					S.hid.clear();
+					S.cmp.clear();
+					$("#fban").hidden = true;
+					reflow();
+				} else if (f === "dm") $("#fban").hidden = true;
+				else if (f === "do") {
+					S.diffOnly = !S.diffOnly;
+					$("#dob").classList.toggle("on", S.diffOnly);
+					reflow();
+				} else if (f === "cfg") {
+					$("#dta").value = EX;
+					$("#dlg").hidden = false;
+					$("#dta").focus();
+				}
+			});
+			/* ---------- Myers diff ---------- */
+			function myers(a, b) {
+				const n = a.length,
+					m = b.length,
+					mx = Math.min(n + m, 2000),
+					off = mx + 1,
+					V = new Int32Array(2 * mx + 3),
+					tr = [];
+				let fd = -1;
+				for (let d = 0; d <= mx && fd < 0; d++) {
+					tr.push(V.slice(off - d - 1, off + d + 2));
+					for (let k = -d; k <= d; k += 2) {
+						let x =
+								k === -d || (k !== d && V[off + k - 1] < V[off + k + 1])
+									? V[off + k + 1]
+									: V[off + k - 1] + 1,
+							y = x - k;
+						while (x < n && y < m && a[x] === b[y]) {
+							x++;
+							y++;
+						}
+						V[off + k] = x;
+						if (x >= n && y >= m) {
+							fd = d;
+							break;
+						}
+					}
+				}
+				if (fd < 0) return null;
+				const o = [];
+				let x = n,
+					y = m;
+				for (let d = fd; d > 0; d--) {
+					const v = tr[d],
+						g = (i) => v[i + d + 1],
+						k = x - y,
+						pk = k === -d || (k !== d && g(k - 1) < g(k + 1)) ? k + 1 : k - 1,
+						px = g(pk),
+						py = px - pk;
+					while (x > px && y > py) {
+						o.push("=");
+						x--;
+						y--;
+					}
+					o.push(x === px ? "+" : "-");
+					x = px;
+					y = py;
+				}
+				while (x > 0) {
+					o.push("=");
+					x--;
+				}
+				return o.reverse();
+			}
+			function diffOps(a, b, lim) {
+				const n = a.length,
+					m = b.length;
+				let p = 0;
+				while (p < n && p < m && a[p] === b[p]) p++;
+				let q = 0;
+				while (q < n - p && q < m - p && a[n - 1 - q] === b[m - 1 - q]) q++;
+				const A = a.slice(p, n - q),
+					B = b.slice(p, m - q);
+				let mid;
+				if (!A.length) mid = B.map(() => "+");
+				else if (!B.length) mid = A.map(() => "-");
+				else
+					mid = (lim && A.length + B.length > lim ? null : myers(A, B)) || [
+						...A.map(() => "-"),
+						...B.map(() => "+"),
+					];
+				return new Array(p).fill("=").concat(mid, new Array(q).fill("="));
+			}
+			function diffRows(L, R) {
+				const id = new Map(),
+					f = (s) => {
+						let v = id.get(s);
+						if (v === undefined) {
+							v = id.size;
+							id.set(s, v);
+						}
+						return v;
+					};
+				const ops = diffOps(L.map(f), R.map(f));
+				const rows = [];
+				let li = 0,
+					ri = 0,
+					d = [],
+					ins = [];
+				const fl = () => {
+					if (!d.length && !ins.length) return;
+					const ls = li - d.length,
+						rs = ri - ins.length,
+						k = Math.min(d.length, ins.length);
+					for (let i = 0; i < d.length; i++)
+						rows.push(i < k ? { l: d[i], r: ins[i], t: 1 } : { l: d[i], r: -1, t: 1, rp: rs + k });
+					for (let i = k; i < ins.length; i++) rows.push({ l: -1, r: ins[i], t: 1, lp: ls + k });
+					d = [];
+					ins = [];
+				};
+				for (const o of ops) {
+					if (o === "=") {
+						fl();
+						rows.push({ l: li++, r: ri++, t: 0 });
+					} else if (o === "-") d.push(li++);
+					else ins.push(ri++);
+				}
+				fl();
+				return rows;
+			}
+			function hl(a, b) {
+				const x = [...a],
+					y = [...b],
+					o = diffOps(x, y, 2000);
+				let i = 0,
+					j = 0,
+					A = "",
+					B = "",
+					ha = 0,
+					hb = 0;
+				for (const k of o) {
+					if (k === "=") {
+						if (ha) {
+							A += "</b>";
+							ha = 0;
+						}
+						if (hb) {
+							B += "</b>";
+							hb = 0;
+						}
+						A += esc(x[i++]);
+						B += esc(y[j++]);
+					} else if (k === "-") {
+						if (!ha) {
+							A += "<b>";
+							ha = 1;
+						}
+						A += esc(x[i++]);
+					} else {
+						if (!hb) {
+							B += "<b>";
+							hb = 1;
+						}
+						B += esc(y[j++]);
+					}
+				}
+				return [A + (ha ? "</b>" : ""), B + (hb ? "</b>" : "")];
+			}
+			/* ---------- diff tabs ---------- */
+			const rsd = (t, s) => (t.flip ? (s === "l" ? "r" : "l") : s),
+				eqA = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+			function drawTabs() {
+				$("#tabs").innerHTML =
+					`<div class="tab${act === "F" ? " on" : ""}" data-id="F">Folders</div>` +
+					T.map(
+						(t) =>
+							`<div class="tab${act === t.id ? " on" : ""}" data-id="${t.id}" title="${esc(t.path)}"><span class="tabt">${esc(t.title)}${t.d.l || t.d.r ? " •" : ""}</span><span class="x" data-x="1">✕</span></div>`,
+					).join("");
+			}
+			$("#tabs").addEventListener("click", (e) => {
+				const tb = e.target.closest(".tab");
+				if (!tb) return;
+				e.target.dataset.x ? closeT(tb.dataset.id) : activate(tb.dataset.id);
+			});
+			$("#tabs").addEventListener("mousedown", (e) => {
+				if (e.button === 1) e.preventDefault();
+			});
+			$("#tabs").addEventListener("auxclick", (e) => {
+				const tb = e.target.closest(".tab");
+				if (e.button === 1 && tb && tb.dataset.id !== "F") {
+					e.preventDefault();
+					closeT(tb.dataset.id);
+				}
+			});
+			function activate(id) {
+				act = id;
+				fv.hidden = id !== "F";
+				T.forEach((t) => (t.el.hidden = t.id !== id));
+				drawTabs();
+				const t = T.find((x) => x.id === id);
+				if (t) paintD(t, 1);
+				else paintF();
+				checkAct();
+				const g = getSelection();
+				if (g && !(document.activeElement && document.activeElement.isContentEditable)) g.removeAllRanges();
+			}
+			function closeT(id) {
+				const i = T.findIndex((t) => t.id === id);
+				if (i < 0) return;
+				const t = T[i];
+				if ((t.d.l || t.d.r) && !confirm("Discard unsaved changes in " + t.title + "?")) return;
+				t.el.remove();
+				T.splice(i, 1);
+				activate(act === id ? (T[i] || T[i - 1] || { id: "F" }).id : act);
+			}
+			function openDiff(n) {
+				let t = T.find((x) => x.path === n.path);
+				if (t) return activate(t.id);
+				t = {
+					id: "d" + ++uid,
+					sx: 0,
+					W: 0,
+					path: n.path,
+					title: n.name,
+					n,
+					flip: false,
+					a: { l: [], r: [] },
+					o: { l: [], r: [] },
+					meta: {},
+					eol: { l: "\n", r: "\n" },
+					d: { l: false, r: false },
+					rows: [],
+					hc: new Map(),
+					nm: { l: S.l ? S.l.name : "", r: S.r ? S.r.name : "" },
+					ro: { l: !S.l || !!S.l.ro, r: !S.r || !!S.r.ro },
+				};
+				buildDT(t);
+				T.push(t);
+				activate(t.id);
+				loadDT(t);
+			}
+			function buildDT(t) {
+				const e = (t.el = el("div", "dt"));
+				e.hidden = true;
+				e.innerHTML = `<div class="bar"><button data-b="swap">Swap</button><button data-b="ref">Refresh</button><button data-b="close">Close</button><button data-b="chars" class="${S.chars ? "on" : ""}" title="Toggle character-level highlighting">Highlight Characters</button><span class="sp"></span><button data-b="sl" disabled>Save left</button><button data-b="sr" disabled>Save right</button></div><div class="ban" hidden><span></span><button data-b="ref">Refresh</button></div><div class="hd dg"><div class="hl"><span class="pn"></span><button data-b="cpl" title="Copy path">Copy</button></div><div></div><div class="hr"><span class="pn"></span><button data-b="cpr" title="Copy path">Copy</button></div></div><div class="sc"><div class="spc"><div class="ly"></div></div></div><div class="hb"><div class="hs"><div class="hsi"></div></div><div></div><div class="hs"><div class="hsi"></div></div></div><div class="msg" hidden></div>`;
+				$("#main").appendChild(e);
+				const sc = $(".sc", e),
+					ly = $(".ly", e);
+				sc.addEventListener("scroll", () => paintD(t));
+				sc.addEventListener(
+					"wheel",
+					(ev) => {
+						if (ev.ctrlKey) return;
+						const dx = ev.shiftKey
+							? ev.deltaX || ev.deltaY
+							: Math.abs(ev.deltaX) > Math.abs(ev.deltaY)
+								? ev.deltaX
+								: 0;
+						if (!dx) return;
+						ev.preventDefault();
+						setSx(t, t.sx + dx);
+					},
+					{ passive: false },
+				);
+				ly.addEventListener(
+					"scroll",
+					(ev) => {
+						const c = ev.target;
+						if (t.lock || !c.classList || !c.classList.contains("cw")) return;
+						if (c.scrollLeft !== t.sx) setSx(t, c.scrollLeft);
+					},
+					true,
+				);
+				$(".hb", e).addEventListener(
+					"scroll",
+					(ev) => {
+						if (t.lock) return;
+						const s = ev.target;
+						if (s.scrollLeft !== t.sx) setSx(t, s.scrollLeft);
+					},
+					true,
+				);
+				e.addEventListener("click", async (ev) => {
+					const b = ev.target.dataset.b;
+					if (!b) return;
+					if (b === "close") closeT(t.id);
+					else if (b === "ref") {
+						if ((t.d.l || t.d.r) && !confirm("Discard unsaved changes and reload from disk?")) return;
+						loadDT(t);
+					} else if (b === "swap") swapAll();
+					else if (b === "chars") {
+						S.chars = !S.chars;
+						T.forEach((x) => $("[data-b=chars]", x.el).classList.toggle("on", S.chars));
+						t.rs = undefined;
+						paintD(t, 1);
+					} else if (b === "cpl" || b === "cpr") {
+						const bt = ev.target;
+						await copyText($(".pn", $(b === "cpl" ? ".hl" : ".hr", e)).textContent);
+						bt.textContent = "Copied";
+						setTimeout(() => (bt.textContent = "Copy"), 1200);
+					} else save(t, b === "sl" ? "l" : "r");
+				});
+				ly.addEventListener("mousedown", (ev) => {
+					const b = ev.target.closest("button[data-d]");
+					if (!b) return;
+					ev.preventDefault();
+					if (t.ro[b.dataset.d]) return;
+					const w = t.rows[+b.dataset.i],
+						L = t.a.l,
+						R = t.a.r;
+					if (b.dataset.d === "r") {
+						if (w.l >= 0) {
+							if (w.r >= 0) R[w.r] = L[w.l];
+							else R.splice(w.rp, 0, L[w.l]);
+						} else R.splice(w.r, 1);
+					} else {
+						if (w.r >= 0) {
+							if (w.l >= 0) L[w.l] = R[w.r];
+							else L.splice(w.lp, 0, R[w.r]);
+						} else L.splice(w.l, 1);
+					}
+					rediff(t);
+				});
+				ly.addEventListener("input", (ev) => {
+					const c = ev.target.closest(".c");
+					if (!c) return;
+					const s = c.dataset.s,
+						i = +c.dataset.i,
+						v = c.textContent;
+					if (v.includes("\n")) {
+						t.a[s].splice(i, 1, ...v.split(/\r?\n/));
+						rediff(t);
+						return;
+					}
+					t.a[s][i] = v;
+					if (!t.d[s]) {
+						t.d[s] = true;
+						upd(t);
+					}
+				});
+				ly.addEventListener("focusout", () =>
+					setTimeout(() => {
+						if (!ly.contains(document.activeElement)) rediff(t);
+					}, 0),
+				);
+				ly.addEventListener("keydown", (ev) => {
+					const c = ev.target.closest(".c");
+					if (!c || ev.isComposing || ev.keyCode === 229) return;
+					const s = c.dataset.s,
+						i = +c.dataset.i,
+						a = t.a[s],
+						tx = c.textContent,
+						off = caretOff(c);
+					if (ev.key === "Enter") {
+						ev.preventDefault();
+						a.splice(i, 1, tx.slice(0, off), tx.slice(off));
+						rediff(t);
+						focusAt(t, s, i + 1, 0);
+					} else if (ev.key === "Backspace" && off === 0 && getSelection().isCollapsed && i > 0) {
+						ev.preventDefault();
+						const pl = a[i - 1].length;
+						a[i - 1] += tx;
+						a.splice(i, 1);
+						rediff(t);
+						focusAt(t, s, i - 1, pl);
+					}
+				});
+			}
+			function caretOff(c) {
+				const s = getSelection();
+				if (!s.rangeCount) return 0;
+				const r = s.getRangeAt(0),
+					p = document.createRange();
+				p.selectNodeContents(c);
+				p.setEnd(r.endContainer, r.endOffset);
+				return p.toString().length;
+			}
+			function focusAt(t, s, i, off) {
+				const ri = t.rows.findIndex((w) => w[s] === i),
+					sc = $(".sc", t.el);
+				if (ri < 0) return;
+				if (ri * DH < sc.scrollTop || (ri + 1) * DH > sc.scrollTop + sc.clientHeight - DH)
+					sc.scrollTop = Math.max(0, ri * DH - sc.clientHeight / 2);
+				paintD(t, 1);
+				const c = $(`.c[data-s="${s}"][data-i="${i}"]`, t.el);
+				if (!c) return;
+				c.focus();
+				const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT),
+					r = document.createRange();
+				let n,
+					rem = off,
+					ok = 0;
+				while ((n = w.nextNode())) {
+					if (rem <= n.length) {
+						r.setStart(n, rem);
+						ok = 1;
+						break;
+					}
+					rem -= n.length;
+				}
+				if (!ok) r.selectNodeContents(c);
+				r.collapse(ok ? true : false);
+				const g = getSelection();
+				g.removeAllRanges();
+				g.addRange(r);
+			}
+			async function readSide(e) {
+				if (!e) return { a: [], m: null, eol: "\n" };
+				if (e.size >= 5e6) return { bad: "File is 5 MB or larger", m: { size: e.size, mtime: e.mtime } };
+				const f = await e.h.getFile(),
+					m = { size: f.size, mtime: f.lastModified };
+				if (f.size >= 5e6) return { bad: "File is 5 MB or larger", m };
+				let x;
+				try {
+					x = new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
+				} catch {
+					return { bad: "File has no text content", m };
+				}
+				if (x.includes("\0")) return { bad: "File has no text content", m };
+				return { a: x.split(/\r?\n/), m, eol: x.includes("\r\n") ? "\r\n" : "\n" };
+			}
+			async function loadDT(t) {
+				const r = {};
+				try {
+					for (const s of LR) r[s] = await readSide(t.n[rsd(t, s)]);
+				} catch (e) {
+					return msgDT(t, "Cannot read file: " + e.message);
+				}
+				for (const s of LR) t.meta[s] = r[s].m;
+				t.el.querySelector(".ban").hidden = true;
+				const bad = r.l.bad || r.r.bad;
+				if (bad) return msgDT(t, bad + ", so it cannot be displayed. Only text files under 5 MB are shown.");
+				for (const s of LR) {
+					t.a[s] = r[s].a;
+					t.o[s] = [...r[s].a];
+					t.eol[s] = r[s].eol;
+				}
+				msgDT(t, "");
+				rediff(t);
+				syncCmp(t);
+			}
+			/* push the diff tab's result back to the Folders view */
+			async function syncCmp(t) {
+				if (t.d.l || t.d.r || !t.n || !t.n.l || !t.n.r || t.n.conflict) return;
+				let r = false;
+				try {
+					if (eqA(t.a.l, t.a.r) && t.eol.l === t.eol.r)
+						r = await same({ l: { h: t.n.l.h }, r: { h: t.n.r.h } });
+				} catch {
+					return;
+				}
+				S.cmp.set(t.path, r ? "same" : "diff");
+				calc();
+				reflow();
+			}
+			function msgDT(t, m) {
+				const e = t.el;
+				$(".msg", e).hidden = !m;
+				$(".msg", e).textContent = m;
+				for (const c of [".sc", ".hd", ".hb"]) $(c, e).hidden = !!m;
+				$("[data-b=chars]", e).disabled = !!m;
+				if (m) for (const b of ["sl", "sr"]) $(`[data-b=${b}]`, e).disabled = true;
+			}
+			function upd(t) {
+				const e = t.el;
+				$("[data-b=sl]", e).disabled = !t.d.l || t.ro.l;
+				$("[data-b=sr]", e).disabled = !t.d.r || t.ro.r;
+				$(".hl .pn", e).textContent = t.nm.l + "/" + t.path;
+				$(".hr .pn", e).textContent = t.nm.r + "/" + t.path;
+				drawTabs();
+			}
+			function rediff(t) {
+				t.rows = diffRows(t.a.l, t.a.r);
+				sizeW(t);
+				t.hc.clear();
+				for (const s of LR) t.d[s] = !eqA(t.a[s], t.o[s]);
+				$(".spc", t.el).style.height = t.rows.length * DH + "px";
+				upd(t);
+				t.rs = undefined;
+				paintD(t, 1);
+			}
+			/* ---------- horizontal scrolling (both sides scroll together) ---------- */
+			function chW() {
+				if (!chW.v) {
+					const s = document.createElement("span");
+					s.style.cssText =
+						"position:absolute;visibility:hidden;white-space:pre;font:12px ui-monospace,Menlo,Consolas,monospace";
+					s.textContent = "M".repeat(100);
+					document.body.appendChild(s);
+					chW.v = s.getBoundingClientRect().width / 100 || 7.2;
+					s.remove();
+				}
+				return chW.v;
+			}
+			const maxCols = (a) => {
+				let m = 0;
+				for (const s of a) {
+					let n = s.length;
+					if (s.indexOf("\t") >= 0) n += (s.split("\t").length - 1) * 7;
+					if (n > m) m = n;
+				}
+				return m;
+			};
+			function sizeW(t) {
+				t.W = Math.ceil(Math.max(maxCols(t.a.l), maxCols(t.a.r)) * chW()) + 24;
+				$(".ly", t.el).style.setProperty("--cw", t.W + "px");
+				for (const x of t.el.querySelectorAll(".hsi")) x.style.width = t.W + "px";
+			}
+			function setSx(t, x) {
+				const hs = t.el.querySelectorAll(".hs");
+				t.lock = 1;
+				requestAnimationFrame(() => {
+					t.lock = 0;
+				});
+				for (const b of hs) b.scrollLeft = Math.max(0, x);
+				t.sx = hs[0].scrollLeft;
+				for (const c of t.el.querySelectorAll(".cw")) if (c.scrollLeft !== t.sx) c.scrollLeft = t.sx;
+			}
+			function hsync(t) {
+				const sc = $(".sc", t.el),
+					hs = t.el.querySelectorAll(".hs");
+				$(".hb", t.el).style.paddingRight = sc.offsetWidth - sc.clientWidth + "px";
+				const mx = Math.max(0, hs[0].scrollWidth - hs[0].clientWidth);
+				if (t.sx > mx) t.sx = mx;
+				t.lock = 1;
+				requestAnimationFrame(() => {
+					t.lock = 0;
+				});
+				for (const b of hs) if (b.scrollLeft !== t.sx) b.scrollLeft = t.sx;
+				for (const c of t.el.querySelectorAll(".cw")) c.scrollLeft = t.sx;
+			}
+			function paintD(t, force) {
+				const sc = $(".sc", t.el);
+				if (t.el.hidden || sc.hidden) return;
+				const f = Math.floor(sc.scrollTop / DH),
+					l = Math.ceil((sc.scrollTop + sc.clientHeight) / DH);
+				if (!force && t.rs !== undefined && f >= t.rs && l <= t.re) return;
+				const st = Math.max(0, f - 15),
+					en = Math.min(t.rows.length, l + 15);
+				t.rs = st;
+				t.re = en;
+				let h = "";
+				for (let i = st; i < en; i++) {
+					const w = t.rows[i];
+					let A, B;
+					if (S.chars && w.t && w.l >= 0 && w.r >= 0) {
+						let p = t.hc.get(i);
+						if (!p) {
+							p = hl(t.a.l[w.l], t.a.r[w.r]);
+							t.hc.set(i, p);
+						}
+						[A, B] = p;
+					}
+					const cell = (s, k, x) =>
+						k >= 0
+							? `<div class="sd"><span class="ln">${k + 1}</span><div class="cw"><div class="c" contenteditable="${t.ro[s] ? "false" : "plaintext-only"}" spellcheck="false" data-s="${s}" data-i="${k}">${x ?? esc(t.a[s][k])}</div></div></div>`
+							: '<div class="sd"><span class="ln"></span><div class="cw"><div class="c ph"></div></div></div>';
+					h += `<div class="r${w.t ? " df" : ""}">${cell("l", w.l, A)}<div class="g">${w.t ? `<button data-d="r" data-i="${i}" title="Copy left line to right"${t.ro.r ? " disabled" : ""}>→</button><button data-d="l" data-i="${i}" title="Copy right line to left"${t.ro.l ? " disabled" : ""}>←</button>` : ""}</div>${cell("r", w.r, B)}</div>`;
+				}
+				const ly = $(".ly", t.el);
+				ly.style.transform = `translateY(${st * DH}px)`;
+				ly.innerHTML = h;
+				hsync(t);
+			}
+			async function save(t, s) {
+				try {
+					const rs = rsd(t, s);
+					let e = t.n[rs],
+						h;
+					if (e && e.h) h = e.h;
+					else {
+						h = await (await ensureDir(t.n.parent, rs, t.n.rt)).getFileHandle(t.n.name, { create: true });
+						t.n[rs] = { kind: "file", h, size: 0, mtime: 0 };
+					}
+					const w = await h.createWritable();
+					await w.write(t.a[s].join(t.eol[s]));
+					await w.close();
+					const f = await h.getFile();
+					t.meta[s] = { size: f.size, mtime: f.lastModified };
+					t.o[s] = [...t.a[s]];
+					rediff(t);
+					syncCmp(t);
+				} catch (e) {
+					alert("Save failed: " + e.message);
+				}
+			}
+			/* ---------- change detection (Page Visibility) ---------- */
+			async function checkF() {
+				if (!S.l || !S.r || S.chk) return;
+				S.chk = 1;
+				try {
+					const [a, b] = await Promise.all([scan(S.l.h, []), scan(S.r.h, [])]);
+					if (sigOf(a, b) !== S.sig) $("#fban").hidden = false;
+				} catch {
+					$("#fban").hidden = false;
+				}
+				S.chk = 0;
+			}
+			async function checkDT(t) {
+				if (t.bad) return;
+				let ch = false;
+				for (const s of LR) {
+					const e = t.n[rsd(t, s)],
+						m = t.meta[s];
+					if (!e || !m) continue;
+					try {
+						const f = await e.h.getFile();
+						if (f.size !== m.size || f.lastModified !== m.mtime) ch = true;
+					} catch {
+						ch = true;
+					}
+				}
+				if (ch) {
+					const b = $(".ban", t.el);
+					$("span", b).textContent =
+						"This file changed on disk." +
+						(t.d.l || t.d.r ? " Reloading will discard your unsaved edits." : "");
+					b.hidden = false;
+				}
+			}
+			function checkAct() {
+				if (document.hidden) return;
+				if (act === "F") return void checkF();
+				const t = T.find((x) => x.id === act);
+				t && checkDT(t);
+			}
+			document.addEventListener("visibilitychange", checkAct);
+			addEventListener("focus", checkAct);
+			/* exclusion patterns */
+			function compile(txt) {
+				return txt
+					.split(/\r?\n/)
+					.map((s) => s.trim())
+					.filter((s) => s && s[0] !== "#")
+					.map((s) => ({
+						p: s.includes("/"),
+						r: new RegExp(
+							"^" +
+								s
+									.replace(/[.+^${}()|[\]\\]/g, "\\$&")
+									.replace(/\*/g, "[^/]*")
+									.replace(/\?/g, "[^/]") +
+								"$",
+							"i",
+						),
+					}));
+			}
+			let EX = "",
+				PATS = [];
+			try {
+				EX = localStorage.getItem("fc_ex") || "";
+				PATS = compile(EX);
+			} catch {}
+			function isEx(p, m) {
+				let v = m.get(p);
+				if (v !== undefined) return v;
+				const i = p.lastIndexOf("/");
+				v = PATS.some((x) => x.r.test(x.p ? p : p.slice(i + 1))) || (i >= 0 && isEx(p.slice(0, i), m));
+				m.set(p, v);
+				return v;
+			}
+			$("#dcn").onclick = () => {
+				$("#dlg").hidden = true;
+			};
+			$("#dlg").onmousedown = (e) => {
+				if (e.target === $("#dlg")) $("#dlg").hidden = true;
+			};
+			$("#dsv").onclick = () => {
+				EX = $("#dta").value;
+				try {
+					localStorage.setItem("fc_ex", EX);
+				} catch {}
+				PATS = compile(EX);
+				$("#dlg").hidden = true;
+				if (S.ml && S.mr) buildTree();
+				reflow();
+			};
+			function swapAll() {
+				[S.l, S.r] = [S.r, S.l];
+				[S.ml, S.mr] = [S.mr, S.ml];
+				if (S.ml && S.mr) {
+					buildTree();
+					S.sig = sigOf(S.ml, S.mr);
+				}
+				reflow();
+				for (const t of T) {
+					t.flip = !t.flip;
+					for (const k of ["a", "o", "meta", "eol", "d", "nm", "ro"]) {
+						const v = t[k];
+						[v.l, v.r] = [v.r, v.l];
+					}
+					t.rows = t.rows.map((w) => ({ l: w.r, r: w.l, t: w.t, lp: w.rp, rp: w.lp }));
+					t.hc.clear();
+					t.rs = undefined;
+					upd(t);
+					t.el.hidden || paintD(t, 1);
+				}
+				drawTabs();
+			}
+			addEventListener("keydown", (e) => {
+				if (
+					!(e.ctrlKey || e.metaKey) ||
+					e.altKey ||
+					e.shiftKey ||
+					e.key.toLowerCase() !== "a" ||
+					act !== "F" ||
+					!$("#dlg").hidden
+				)
+					return;
+				const a = document.activeElement;
+				if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))) return;
+				e.preventDefault();
+				if (!S.flat.length) return;
+				S.sel.clear();
+				S.flat.forEach((n) => S.sel.add(n.path));
+				S.anchor = 0;
+				paintF();
+			});
+			setRH();
+			drawTabs();
+			renderF();
+		</script>
+	</body>
+</html>
